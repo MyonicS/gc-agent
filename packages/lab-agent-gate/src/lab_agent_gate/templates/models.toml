@@ -1,0 +1,48 @@
+# The model backends and models the agent may use, by short name (ADR-0016).
+# pi knows only the names; llm-proxy knows what each one means and refuses
+# any other. A backend's key is the secret llm/<backend>:
+#   gc-agent secret set llm/openrouter
+# `gc-agent up` checks this file; edit, commit, then `gc-agent up`.
+# `gc-agent check-models` asks each backend for its models and compares.
+#
+# The default backend is OpenRouter (https://openrouter.ai): one key reaches
+# many vendors' models. Any backend with an OpenAI-compatible /v1 works the
+# same way (a vendor's API, a self-hosted vLLM, an institute's gateway): add
+# a [backends.<name>] and point models at it.
+
+start = "glm"           # the model a new campaign starts on, unless the page picks another
+test = "glm-flash"      # the model checks run on (e2e.sh); cheap, too small for a campaign
+
+[roles]                 # each kind of subagent and its model
+analyst = "glm"
+reviewer = "glm"
+
+[backends.openrouter]   # key: secrets/llm/openrouter
+url = "https://openrouter.ai/api/v1"   # ends in /v1
+# tls_name = "gate.example"      # only when the url reaches the backend through a tunnel
+
+[models.glm]            # open weights
+backend = "openrouter"
+id = "z-ai/glm-5.4"
+context = 200000        # tokens, required: the backends do not report it. Smaller than
+                        # the model's own (1M): pi compacts sooner, each call costs less
+images = true           # the agent looks at its own plots
+thinking = "high"       # off minimal low medium high xhigh max; without it no
+                        # reasoning field is sent (the model may think by its own default)
+label = "GLM-5.4"       # how the web interface names it; without it, its short name
+
+[models.opus]           # the paper's campaigns ran on it; about 3 to 5 times the price
+backend = "openrouter"
+id = "anthropic/claude-opus-5.5"
+context = 200000
+images = true
+thinking = "high"
+cache = "5m"            # prompt caching, for a Claude model: cheaper long chats
+label = "Opus 5.5"
+
+[models.glm-flash]      # for technical checks: does everything run?
+backend = "openrouter"
+id = "z-ai/glm-5.3-flash"
+context = 200000
+images = true
+label = "GLM-5.3-flash"

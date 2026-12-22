@@ -1,0 +1,130 @@
+!******************************************************************************
+!*
+!* FILE:  gc_talk.mac
+!*
+!* DESCRIPTION:  File-based command/reply bridge between Python and Agilent GC
+!*               ChemStation (Edition, Leonardo). A polling loop watches a
+!*               command file; Python writes "<cmd_no> <command>" lines; this
+!*               macro Evaluates each command and writes ACK / results / DONE
+!*               into a reply file. Python polls the reply file.
+!*
+!* LICENCE:      CC BY-NC 4.0 (non-commercial use only, with attribution;
+!*               https://creativecommons.org/licenses/by-nc/4.0/), NOT GC-agent's
+!*               MIT licence. Adapted from AnalyticalLabware's hplctalk.mac
+!*               (Cronin Group, University of Glasgow,
+!*               https://github.com/croningp/analyticallabware, CC BY-NC 4.0),
+!*               via pychemstation's tests/hplc_talk.mac (Hein Group,
+!*               https://gitlab.com/heingroup/device-api/pychemstation).
+!*               Changed here: macro names (HPLCTalk_* to GCTalk_*), the folder
+!*               path, comments. Protocol and logic unchanged. See
+!*               THIRD_PARTY_NOTICES.md in GC-agent.
+!*               The command surface (LoadMethod / RunMethod / AcqStatus$ /
+!*               _DATAPath$ ...) is generic Command Processor functionality and
+!*               works the same on GC as on LC.
+!*
+!* SETUP:
+!*   1. On the ChemStation command line run:  Print _AutoPath$
+!*      Put this file (and user.mac) in that directory.
+!*   2. Edit GCTalk_Loop below: set the cmd/reply directory to a real local
+!*      path (the "<<< EDIT" line). The folder must already exist.
+!*   3. Load it:   macro "gc_talk.mac"
+!*                 GCTalk_Run
+!*      (or let user.mac auto-load it on startup).
+!*
+!* PROTOCOL:
+!*   cmd file line : "<cmd_no> <command text>"   (UTF-8, written by Python)
+!*   reply file    : ChemStation writes UTF-16. Lines:
+!*                     <cmd_no> ACK
+!*                     <cmd_no> String Responses: <response$> Numerical Responses: <response_num>
+!*                     <cmd_no> DONE
+!*                   on error:  ERROR: <cmd_no> <cmd$> caused Error # <_Error>
+!*   cmd_no is a monotonic counter; a command runs only when cmd_no exceeds the
+!*   last one seen. Send "<n> Exit" to stop the loop.
+!*
+!******************************************************************************
+
+Name MonitorFile
+    Parameter infile$, outfile$
+    Local in$, cmd_no, cmd$, response$, response_num, sep_position, cmd_len, last_cmd_no
+    Print "infile: ", infile$, "outfile: ", outfile$
+
+    ! Overwrite files to a known starting state
+    Open infile$ for output as #3
+    Print #3, "0 Sleep 1"
+    Close #3
+    Open outfile$ for output as #4
+    Close #4
+
+    last_cmd_no = 0
+
+    Repeat
+        errorflag = 0
+        Sleep 0.5
+        result$ = ""
+        Open infile$ for input as #3
+        Input #3, in$
+        Close #3
+        sep_position = InStr (in$, " ")
+        cmd_len = Len (in$)
+        cmd_no = Val (in$[1:sep_position])
+        cmd$ = in$[(sep_position+1):cmd_len]
+
+        If cmd_no > last_cmd_no Then
+            last_cmd_no = cmd_no
+
+            Print "Executing: ", in$
+
+            ! Acknowledge reading command
+            Open outfile$ for output as #4
+            Print #4, cmd_no, "ACK"
+            Close #4
+
+            If cmd$ = "Exit" Then
+                ! do nothing; loop terminates on the Until below
+            Else
+                Evaluate cmd$
+                On Error HandleError cmd_no, cmd$, outfile$
+            EndIf
+
+            If errorflag = 0 Then
+                ! Write output (string and numeric register responses)
+                Open outfile$ for append as #4
+                Print #4, cmd_no, "String Responses: ", response$, "Numerical Responses: ", response_num
+                Close #4
+            EndIf
+
+            ! Confirm command execution
+            Open outfile$ for append as #4
+            Print #4, cmd_no, "DONE"
+            Close #4
+        EndIf
+    Until cmd$ = "Exit"
+    Print "Idle"
+EndMacro
+
+Name HandleError
+    Parameter cmd_no, cmd$, outfile$
+    errorflag = 1
+    Open outfile$ for append as #4
+    Print #4, "ERROR:", cmd_no, cmd$, "caused Error #", _Error
+    Close #4
+EndMacro
+
+Name GCTalk_Loop
+    ! Comm directory on the GC PC (writable; not Program Files). Must exist.
+    ! Keep the "\cmd" and "\reply" file names; Python's backend expects them.
+    MonitorFile "C:\cs_data\GC_bluesky\cmd", "C:\cs_data\GC_bluesky\reply"
+EndMacro
+
+Name GCTalk_Run
+    ! Start the monitor loop in its own Command Processor thread so the
+    ! ChemStation UI stays responsive during the (possibly multi-day) campaign.
+    If CPExists(GCTalk_Cp) = 0 Then
+        CpStart GCTalk_Cp
+    EndIf
+    CpRequest GCTalk_Cp, GCTalk_Loop
+EndMacro
+
+Name GCTalk_Stop
+    CpTerminate GCTalk_Cp
+EndMacro

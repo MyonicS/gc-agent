@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lab-agent-gate"
+version = "0.1.0"
+license = "MIT"
+description = "Tool gateway, CLI and client for the agentic GC system (trusted tool zone)."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.30",
+    "httpx>=0.28",
+    "pydantic>=2",
+    "pyyaml>=6",
+    "numpy",
+    "pandas",
+    "matplotlib",                # the agent's plots, and a report's companion
+    "bluesky>=1.15.1",
+    "ophyd>=1.11.2",
+    "tiled[all]>=0.2.12",
+    "gc-ophyd",
+    "ophyd-opc-devices",
+    # the molsieve check calls its validate_molsieve_window; the image runs its
+    # server for a setup with gc_server: chemstation (packages/gc-automation/compose.yaml)
+    "gc-automation[server]",
+    # gc-agent backup's .tar.zst (Tiled's client needs it too)
+    "zstandard",
+    # a campaign's data.h5 (gc-agent export; campaign_data.py)
+    "h5py",
+]
+
+[project.scripts]
+lab-agent-gate = "lab_agent_gate.cli:main"
+gc-agent = "lab_agent_gate.gc_agent:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# gc-agent init's lab.yaml and models.toml; the agent's instructions (the
+# image links them at /opt/gc-agent/agent-instructions: deployment/Dockerfile)
+lab_agent_gate = ["templates/*", "agent-instructions/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: starts a real server; skipped unless `-m slow`"]

@@ -1,0 +1,28 @@
+# Liquid-injection GC (7890A, 7693 autosampler, Rtx-WAX ->
+# Polyarc -> FID). Its gc-automation server runs on the box, in the setup's
+# project (setup.yaml's gc_server: chemstation), and reaches the GC PC's folders
+# through the host's SMB mounts (ADR-0011).
+# See packages/gc-automation/NEW_GC.md and setups/liquid-gc/gc/.
+# method_dir and data_dir are ChemStation's names for the folders
+# (confirmed 2026-10-07); the server maps them.
+#
+# Hardware only: the gateway adds tiled_uri and tiled_api_key_file (the
+# instance), experiment_name (the campaign) and the vial (the run) when it
+# loads this device (docs/agent/gateway.md). The vial is GUI
+# numbering, turret position n = 100 + n, and must be in the server's
+# GC_ALS_VIALS (setup.yaml's vials); GCDetector.set_vial() changes it between injections.
+type: GCDetector
+name: gc
+
+# --- gc-automation HTTP bridge -> HTTPGCClient --------------------------
+base_url: http://gc-server:8000  # our ChemStation server, in the setup's project
+method: testmethod_ex_situ_GC
+method_dir: C:\Chem32\1\Methods\Automation   # for /run and /methods alike
+instrument: Agilent 7890A GC + Polyarc (liquid injection)
+data_dir: D:\Work\Automation_data   # configured in ChemStation's Preferences
+timeout_s: 5400.0     
+poll_period: 10.0
+
+# --- Tiled raw store -> ChromatogramStore --------------------------------
+minutes_per_chunk: 1.0
+layout: per_injection    # method development: the method varies per cycle

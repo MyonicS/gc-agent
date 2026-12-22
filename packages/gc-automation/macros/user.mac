@@ -1,0 +1,18 @@
+!******************************************************************************
+!*
+!* FILE:  user.mac
+!*
+!* DESCRIPTION:  ChemStation auto-loads a macro named user.mac (when present in
+!*               the _AutoPath$ directory) on startup. These lines load the
+!*               GC<->Python bridge and start its monitor loop automatically.
+!*
+!*               If auto-load does not fire (it sometimes doesn't), run these
+!*               two lines manually on the ChemStation command line instead.
+!*
+!*   WARNING: if a user.mac already exists in _AutoPath$, do NOT overwrite it.
+!*            Append these two lines to the existing file instead.
+!*
+!******************************************************************************
+
+macro "gc_talk.mac"
+GCTalk_Run

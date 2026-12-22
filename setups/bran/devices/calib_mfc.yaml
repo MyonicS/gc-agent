@@ -1,0 +1,13 @@
+# One of Bran's MFCs. An example, not for your lab: the addresses are made up.
+gateway_host: 192.0.2.10  # made up (192.0.2.x is reserved for documentation)
+gateway_port: 7766
+opc_server: My_OPC_DA_Server   # made up: the name your gas control PC gives it
+
+type: MassFlowController
+name: calib_mfc
+setpoint_tag: Hydrogen_MFC_Value_SP
+readback_tag: Hydrogen_MFC_Value_PV
+limits: [0, 20]   # = the limit set on the gas control PC
+rtol: 0.05 # reached: within 5 % of the setpoint
+timeout: 60 # seconds
+egu: ml/min

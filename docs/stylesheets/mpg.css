@@ -1,0 +1,363 @@
+/* The site's colours: the Max Planck Society's green (#006c66, RGB 0 108 102,
+   Pantone 328) and tints of it. Contrast checked against WCAG AA: links and
+   the header's white text at 4.5:1 or more in both schemes. */
+
+:root > * {
+  --mpg-green: #006c66;
+  --mpg-green-dark: #00514c;
+  --mpg-green-light: #4d9894;
+  --mpg-green-mint: #4fc1b6;
+  --mpg-green-pale: #86dcd2;
+
+  --md-primary-fg-color: var(--mpg-green);
+  --md-primary-fg-color--light: var(--mpg-green-light);
+  --md-primary-fg-color--dark: var(--mpg-green-dark);
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+
+  --md-accent-fg-color: #007d75;
+  --md-accent-fg-color--transparent: #006c661a;
+  --md-accent-bg-color: #ffffff;
+  --md-accent-bg-color--light: #ffffffb3;
+
+  --md-typeset-a-color: var(--mpg-green);
+}
+
+/* Dark: a slate tinted towards the green, links in a light mint. */
+:root > [data-md-color-scheme="slate"] {
+  --md-hue: 178deg;
+  --md-typeset-a-color: var(--mpg-green-mint);
+  --md-accent-fg-color: var(--mpg-green-pale);
+  --md-accent-fg-color--transparent: #4fc1b61a;
+}
+
+/* Admonitions of kind "note" and "tip" in the house colours. */
+.md-typeset .admonition.note,
+.md-typeset details.note {
+  border-color: var(--mpg-green);
+}
+.md-typeset .note > .admonition-title,
+.md-typeset .note > summary {
+  background-color: #006c661a;
+}
+.md-typeset .note > .admonition-title::before,
+.md-typeset .note > summary::before {
+  background-color: var(--mpg-green);
+}
+[data-md-color-scheme="slate"] .md-typeset .admonition.note,
+[data-md-color-scheme="slate"] .md-typeset details.note {
+  border-color: var(--mpg-green-mint);
+}
+[data-md-color-scheme="slate"] .md-typeset .note > .admonition-title::before,
+[data-md-color-scheme="slate"] .md-typeset .note > summary::before {
+  background-color: var(--mpg-green-mint);
+}
+
+/* The home page's cards. */
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: var(--md-accent-fg-color);
+}
+
+/* ---- The home page (index.md) ------------------------------------------- */
+
+/* The hero: the text on the left, Fig. 3a on the right. */
+.md-typeset .gca-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 2.4rem;
+  align-items: center;
+  margin: -1rem 0 1.6rem;   /* less of the page's own space above it */
+}
+@media screen and (max-width: 60em) {
+  .md-typeset .gca-hero { grid-template-columns: minmax(0, 1fr); }
+}
+.md-typeset .gca-hero h1 {
+  margin: 0 0 0.6rem;
+  color: var(--mpg-green);
+  font-weight: 700;
+  font-size: 2.6rem;
+  letter-spacing: -0.02em;
+}
+[data-md-color-scheme="slate"] .md-typeset .gca-hero h1 { color: var(--mpg-green-mint); }
+.md-typeset .gca-hero__tagline {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--md-default-fg-color);
+}
+/* Plain links with an arrow, one under the other: no buttons. */
+.md-typeset .gca-links { margin: 1.2rem 0 1rem; }
+.md-typeset .gca-links p { margin: 0; }
+.md-typeset .gca-links a {
+  display: block;
+  width: fit-content;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.md-typeset .gca-links a .twemoji { transition: transform 0.15s; }
+.md-typeset .gca-links a:hover .twemoji { transform: translateX(0.2rem); }
+.md-typeset .gca-tags {
+  margin: 0;
+  font-size: 0.65rem;
+  letter-spacing: 0.02em;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .gca-tags span { margin: 0 0.3rem; color: var(--md-default-fg-color--lighter); }
+.md-typeset .gca-hero__figure { margin: 0; width: 100%; max-width: none; }
+.md-typeset .gca-hero__figure > p { width: 100%; margin: 0; }
+.md-typeset .gca-hero__figure img {
+  width: 100%;
+  padding: 0.6rem 0.8rem 0.4rem;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  box-shadow: 0 0.1rem 0.6rem #0000001f;
+}
+/* The paper's figures: on white, also in the dark scheme, in a card. */
+.md-typeset .gca-figure { margin: 1rem auto 2rem; max-width: 44rem; }
+.md-typeset .gca-figure img {
+  width: 100%;
+  padding: 0.8rem;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  box-shadow: 0 0.1rem 0.6rem #0000001f;
+}
+.md-typeset .gca-figure figcaption {
+  max-width: none;
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+
+/* The old ways and the new one: Fig. 1 in two halves. "Until now" is grey
+   until the pointer (or a tap, through focus) is on it. */
+.md-typeset .gca-approaches {
+  display: grid;
+  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+  margin: 1rem 0 2.4rem;
+}
+@media screen and (max-width: 45em) {
+  .md-typeset .gca-approaches { grid-template-columns: minmax(0, 1fr); }
+}
+.md-typeset .gca-approach { margin: 0; }
+.md-typeset .gca-approach__label {
+  margin: 0 0 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .gca-approach--new .gca-approach__label { color: var(--mpg-green); }
+[data-md-color-scheme="slate"] .md-typeset .gca-approach--new .gca-approach__label { color: var(--mpg-green-mint); }
+.md-typeset .gca-approach img {
+  width: 100%;
+  padding: 0.6rem;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  box-shadow: 0 0.1rem 0.6rem #0000001f;
+}
+.md-typeset .gca-approach--old img {
+  filter: grayscale(1);
+  opacity: 0.4;
+  transition: filter 0.3s, opacity 0.3s;
+}
+.md-typeset .gca-approach--old:hover img,
+.md-typeset .gca-approach--old:focus-within img,
+.md-typeset .gca-approach--old:focus img {
+  filter: none;
+  opacity: 1;
+}
+.md-typeset .gca-approach--old { cursor: default; outline: none; }
+[data-md-color-scheme="slate"] .md-typeset .gca-approach--old img { opacity: 0.25; }
+[data-md-color-scheme="slate"] .md-typeset .gca-approach--old:hover img,
+[data-md-color-scheme="slate"] .md-typeset .gca-approach--old:focus img { opacity: 1; }
+.md-typeset .gca-approach--new img { box-shadow: 0 0 0 0.12rem var(--mpg-green), 0 0.2rem 1rem #006c6633; }
+[data-md-color-scheme="slate"] .md-typeset .gca-approach--new img { box-shadow: 0 0 0 0.12rem var(--mpg-green-mint); }
+
+/* Two kinds of GC: the instrument, its before and after, the numbers. */
+.md-typeset .gca-gcs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.2rem;
+  margin: 1rem 0 2.4rem;
+}
+.md-typeset .gca-gc {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.2rem 0.6rem;
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-top: 0.2rem solid var(--mpg-green);
+  border-radius: 0.4rem;
+}
+[data-md-color-scheme="slate"] .md-typeset .gca-gc { border-top-color: var(--mpg-green-mint); }
+.md-typeset .gca-gc__kind {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--mpg-green);
+}
+[data-md-color-scheme="slate"] .md-typeset .gca-gc__kind { color: var(--mpg-green-mint); }
+.md-typeset .gca-gc__task { margin: 0.1rem 0 0.6rem; font-size: 0.75rem; color: var(--md-default-fg-color--light); }
+.md-typeset .gca-sketch { display: block; width: 100%; height: auto; margin: 0.2rem 0 0.8rem; color: var(--md-default-fg-color--light); }
+.md-typeset .gca-sketch .acc { stroke: var(--mpg-green); }
+[data-md-color-scheme="slate"] .md-typeset .gca-sketch .acc { stroke: var(--mpg-green-mint); }
+.md-typeset .gca-sketch .lbl text { fill: currentColor; font-size: 10.5px; text-anchor: middle; }
+.md-typeset .gca-sketch .lbl text.in { font-weight: 700; font-size: 10px; }
+/* The figure takes the card's spare height, so both cards' numbers line up. */
+.md-typeset .gca-gc__figure {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  margin: 0 0 0.8rem;
+}
+.md-typeset .gca-gc__figure > p { width: 100%; margin: 0; }
+.md-typeset .gca-gc__figure--time { flex: 0 0 auto; }
+.md-typeset .gca-gc__figure.gca-gc__figure--time img { width: 85%; margin: 0 auto; }
+.md-typeset .gca-gc__figure img {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  border-radius: 0.4rem;
+  background: #ffffff;
+}
+.md-typeset .gca-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.8rem 1rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.68rem;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .gca-stat__value {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--mpg-green);
+}
+[data-md-color-scheme="slate"] .md-typeset .gca-stat__value { color: var(--mpg-green-mint); }
+.md-typeset .gca-stat__unit { display: block; line-height: 1.3; }
+
+/* The two ways to work with it: the page and the terminal chat. */
+.md-typeset .gca-ui {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.2rem 2rem;
+  margin: 1rem 0 2rem;
+}
+.md-typeset .gca-ui__picto { display: block; width: 100%; max-width: 17rem; height: auto; margin: 0 0 0.6rem; }
+.md-typeset .gca-ui__title { margin: 0; font-weight: 700; }
+.md-typeset .gca-ui__item > p:not(.gca-ui__title) { margin-top: 0.3rem; }
+.gca-ui__picto .frame { fill: var(--md-default-bg-color); stroke: var(--md-default-fg-color--lighter); stroke-width: 1.5; }
+.gca-ui__picto .frame.term { fill: #1d2125; stroke: #1d2125; }
+.gca-ui__picto .line { fill: none; stroke: var(--md-default-fg-color--lighter); stroke-width: 1.3; }
+.gca-ui__picto .tline { stroke: #3a4148; }
+.gca-ui__picto .dot { fill: var(--md-default-fg-color--lighter); }
+.gca-ui__picto .text { fill: none; stroke: var(--md-default-fg-color--lighter); stroke-width: 3; stroke-linecap: round; }
+.gca-ui__picto .you { fill: var(--mpg-green); opacity: 0.25; }
+.gca-ui__picto .card { fill: none; stroke: var(--mpg-green); stroke-width: 1.3; }
+.gca-ui__picto .track { fill: var(--md-default-fg-color--lightest); }
+.gca-ui__picto .bar, .gca-ui__picto .stop { fill: var(--mpg-green); }
+.gca-ui__picto .stop { fill: #c62828; }
+.gca-ui__picto .acc { fill: none; stroke: var(--mpg-green); stroke-width: 1.6; stroke-linejoin: round; }
+[data-md-color-scheme="slate"] .gca-ui__picto .acc,
+[data-md-color-scheme="slate"] .gca-ui__picto .card { stroke: var(--mpg-green-mint); }
+[data-md-color-scheme="slate"] .gca-ui__picto .bar,
+[data-md-color-scheme="slate"] .gca-ui__picto .you { fill: var(--mpg-green-mint); }
+[data-md-color-scheme="slate"] .gca-ui__picto .frame.term { stroke: #3a4148; }
+.gca-ui__picto .mono { font-family: var(--md-code-font-family), monospace; font-size: 9.5px; }
+.gca-ui__picto .prompt { fill: #7fd1c7; }
+.gca-ui__picto .out { fill: #d6dade; }
+.gca-ui__picto .dim { fill: #8a939b; }
+.gca-ui__picto .ask { fill: #f0b35a; font-weight: 700; }
+
+/* Built on: the tools' logos, names and roles. */
+.md-typeset .gca-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.md-typeset a.gca-tool {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  color: var(--md-default-fg-color);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.md-typeset a.gca-tool:hover { border-color: var(--md-accent-fg-color); box-shadow: 0 0.2rem 0.8rem #0000001a; }
+.md-typeset .gca-tool img { height: 2.4rem; width: auto; max-width: 100%; align-self: flex-start; margin-bottom: 0.6rem; }
+.md-typeset .gca-tool__name { font-weight: 700; }
+.md-typeset .gca-tool__role { font-size: 0.7rem; line-height: 1.4; color: var(--md-default-fg-color--light); margin-top: 0.2rem; }
+
+/* Acknowledgements: the partners' logos (text tiles until the files are in). */
+.md-typeset .gca-partners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.md-typeset .gca-partner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 12rem;
+  max-width: 18rem;
+  height: 5rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: 0.4rem;
+  background: #ffffff;   /* a white tile in both schemes: the logos are made for white */
+  box-shadow: 0 0.05rem 0.4rem #0000001f;
+}
+.md-typeset .gca-partner img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Licence and citation. */
+.md-typeset .gca-license {
+  padding: 0.2rem 1.2rem;
+  border-radius: 0.4rem;
+  background: var(--md-code-bg-color);
+}
+
+/* Cards: the icon in the house colour. */
+.md-typeset .grid.cards .lg { width: 1.6rem; height: 1.6rem; vertical-align: middle; }
+.md-typeset .grid.cards .twemoji.lg svg { fill: var(--mpg-green); }
+[data-md-color-scheme="slate"] .md-typeset .grid.cards .twemoji.lg svg { fill: var(--mpg-green-mint); }
+
+/* The home page's card grids: two columns, so four cards make two rows. */
+.md-typeset .grid.cards.gca-grid3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.grid.cards.gca-grid2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+
+/* The logo is wide (bot and bubble): let it keep its width in the header. */
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  width: auto;
+  height: 1.6rem;
+}
+
+/* Mermaid diagrams: click to enlarge (javascripts/diagram-zoom.js). */
+.md-typeset div.mermaid { cursor: zoom-in; }
+.diagram-zoom {
+  box-sizing: border-box;
+  width: 96vw;
+  max-width: none;
+  max-height: 94vh;
+  padding: 1rem;
+  overflow: auto;
+  border: 0;
+  border-radius: 0.4rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+.diagram-zoom::backdrop { background: #000000a6; }
+.md-typeset.diagram-zoom div.mermaid { zoom: 2; margin: 0; cursor: zoom-out; }

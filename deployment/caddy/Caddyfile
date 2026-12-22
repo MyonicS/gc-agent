@@ -1,0 +1,35 @@
+# The lab page's front door. Caddy passes every request to
+# gc-agent-web's own socket, which only Caddy and gc-agent-web mount.
+#
+# Two ways in, the same page:
+# - the tunnel's socket, in a folder only the operator's user opens (the lab
+#   folder's web/, /srv/gc-agent/web/): the default, for a lab server;
+# - port 8420. Caddy has no network unless lab.yaml sets page.local_port; then
+#   `gc-agent up` gives it one and publishes this port on the PC's 127.0.0.1
+#   (gc_agent.py, compose_lab), for a browser on the same PC.
+#
+# Who is asking: for now, whoever reaches the page is the one user,
+# GC_AGENT_PAGE_USER. Remote-User is set here on every request, replacing
+# any a request brings, so it can't be faked; gc-agent-web reads the name
+# from nowhere else. A login service later is a forward_auth here that fills
+# the same header.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+(page) {
+	request_header -Remote-User
+	request_header Remote-User {$GC_AGENT_PAGE_USER}
+	reverse_proxy unix//run/gc-agent-web/app.sock
+}
+
+http:// {
+	bind unix//run/gc-agent-tunnel/web.sock
+	import page
+}
+
+http://:8420 {
+	import page
+}

@@ -1,0 +1,33 @@
+[project]
+name = "gc-dash"
+version = "0.1.0"
+license = "MIT"
+description = "The operator's read-only dashboard: kill switch, MFCs, journal and the last chromatogram per setup, in the terminal."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "lab-agent-gate",
+    "gc-ophyd",
+    "ophyd-opc-devices",
+    "numpy",
+    "pandas",
+    "pyyaml>=6",
+    "rich",
+    "textual>=6",
+    "textual-plotext>=1",
+    "tiled[client]>=0.2.12",
+]
+
+[project.scripts]
+gc-dash = "gc_dash.app:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[build-system]
+requires = ["uv_build>=0.10.9,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

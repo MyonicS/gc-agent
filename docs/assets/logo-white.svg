@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 24" width="107" height="64" role="img" aria-label="GC-agent: the bot beside its speech bubble">
+<title>GC-agent: the bot beside its speech bubble</title>
+<g fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 8V4H8"/>
+<rect x="4" y="8" width="16" height="12" rx="2"/>
+<path d="M2 14h2"/>
+<path d="M20 14h2"/>
+<path d="M15 13v2"/>
+<path d="M9 13v2"/>
+<path d="M25 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H28.5l-3.5 3z"/>
+<path d="M28 13 L29.25 13 L29.7 8.4 L30.15 13 L31.65 13 L32.1 6.2 L32.55 13 L34.05 13 L34.5 10 L34.95 13 L36 13" stroke-width="1.1"/>
+</g>
+</svg>

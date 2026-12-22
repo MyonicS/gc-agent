@@ -1,0 +1,72 @@
+# The tests, on every push and pull request. They use stand-ins only: no
+# instrument, no model, no secret, no running service.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.16"   # as in deployment/Dockerfile
+          enable-cache: true
+      - run: uv sync --all-packages --locked
+      - run: uv run --no-sync pytest -n 4
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22   # as in deployment/Dockerfile
+      - run: npm ci
+        working-directory: packages/gc-agent-web/frontend
+      - run: npm run check
+        working-directory: packages/gc-agent-web/frontend
+      - run: npm test
+        working-directory: packages/gc-agent-web/frontend
+      - run: node --test test/*.test.ts
+        working-directory: packages/lab-agent-gate/pi-extensions
+      - run: node --test test/*.test.ts
+        working-directory: packages/pi-bridge/chat
+
+  # The tests that start real servers, and the walk-through of the lab page in
+  # a browser. Both run the pi version of the agent's image, with a scripted model.
+  slow-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PI_PACKAGE: ${{ github.workspace }}/deployment/pi/node_modules/@earendil-works/pi-coding-agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.16"
+          enable-cache: true
+      - run: uv sync --all-packages --locked
+      - run: npm ci --ignore-scripts
+        working-directory: deployment/pi
+      - run: npm ci
+        working-directory: packages/gc-agent-web/frontend
+      - run: uv run --no-sync playwright install --with-deps chromium-headless-shell
+      - run: uv run --no-sync pytest -n 2 -m slow
+      - run: uv run --no-sync pytest -n 0 -m browser

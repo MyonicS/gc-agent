@@ -1,0 +1,247 @@
+# The simulated on-line GC: Plot-Q, the molsieve behind V3, calibration bottle
+# (packages/gc-sim, ADR-0015). Written by fit/fit_model.py from Bran's
+# calibration-bottle runs: October 2026 at split ratio 3 (round 2 and the
+# molsieve campaign) and December 2026 at split ratio 4
+# (2026-12-09-calibration-bottle). Edit by hand only what is marked "set".
+#
+# compounds: percent is set (the bottle's label, vol-%; H2 60 % is left out:
+#   it is the carrier and gives no usable TCD signal); ln k = lnk_a / T + lnk_b
+#   on Plot-Q (T in K), pre_lnk_* on Col1, ms_lnk_* on the molsieve (the
+#   default, ms_lnk_b 12, stays on it), fid and tcd the area per vol-% at
+#   split ratio 4 in the reference state, tailing tau / sigma (ms_tailing
+#   off the molsieve), film a factor on the plate height's film term, all
+#   fitted. The FID's responses go as the carbons. Ar copies N2 on Plot-Q
+#   (they co-elute there). He is taken as unretained on every column.
+# flow, pneumatics, molsieve, precolumn, plates: fitted; see gc_sim/model.py
+#   and gc_sim/config.py for what each value is. Set: temperature_exponent
+#   (laminar flow of H2) and makeup (the TCD's 5 mL/min).
+# fid, tcd: offset, bleed, noise, ripple (FID only), drift, offset jitter;
+#   per_flow: the rise with the flow through the detectors (1 in the
+#   reference state), on the FID the H2 it burns; switch_*: the spike when V3
+#   switches, set from the molsieve campaign's runs.
+# jitter: run to run, from S6's replicates. cycle: the cool-down between
+#   injections (moves the simulator's clock). effects: set; each on or off.
+# split_ratio: set; the only one the simulated GC runs (ADR-0015).
+compounds:
+  CH4:
+    percent: 0.1
+    lnk_a: 2235.63
+    lnk_b: -8.56427
+    fid: 6098.1
+    tcd: 100.04
+    tailing: 0.814
+    film: 0.126424
+    pre_lnk_a: 2084.66
+    pre_lnk_b: -6.4984
+    ms_lnk_a: 4061.07
+    ms_lnk_b: -11.9514
+    ms_tailing: 0.381
+  C2H4:
+    percent: 0.05
+    lnk_a: 3446.0
+    lnk_b: -10.847
+    fid: 12196.2
+    tcd: 251.09
+    tailing: 0.0
+    film: 1.0
+    pre_lnk_a: 3115.44
+    pre_lnk_b: -7.62693
+    ms_lnk_a: 0.0
+    ms_lnk_b: 12.0
+    ms_tailing: 0.0
+  C2H6:
+    percent: 0.1
+    lnk_a: 3559.8
+    lnk_b: -10.6796
+    fid: 12196.2
+    tcd: 204.63
+    tailing: 0.0
+    film: 1.0
+    pre_lnk_a: 3229.63
+    pre_lnk_b: -7.62345
+    ms_lnk_a: 0.0
+    ms_lnk_b: 12.0
+    ms_tailing: 0.0
+  C3H6:
+    percent: 0.05
+    lnk_a: 4377.11
+    lnk_b: -11.8616
+    fid: 18294.3
+    tcd: 219.54
+    tailing: 0.934
+    film: 1.0
+    pre_lnk_a: 4076.33
+    pre_lnk_b: -8.55476
+    ms_lnk_a: 0.0
+    ms_lnk_b: 12.0
+    ms_tailing: 0.0
+  C3H8:
+    percent: 0.1
+    lnk_a: 4470.44
+    lnk_b: -11.8628
+    fid: 18294.3
+    tcd: 220.5
+    tailing: 0.927
+    film: 1.0
+    pre_lnk_a: 4163.52
+    pre_lnk_b: -8.68141
+    ms_lnk_a: 0.0
+    ms_lnk_b: 12.0
+    ms_tailing: 0.0
+  1-C4H8:
+    percent: 0.05
+    lnk_a: 5212.63
+    lnk_b: -12.604
+    fid: 24392.4
+    tcd: 219.54
+    tailing: 0.681
+    film: 1.0
+    pre_lnk_a: 4757.13
+    pre_lnk_b: -9.05719
+    ms_lnk_a: 0.0
+    ms_lnk_b: 12.0
+    ms_tailing: 0.0
+  n-C4H10:
+    percent: 0.1
+    lnk_a: 5305.53
+    lnk_b: -12.4569
+    fid: 24392.4
+    tcd: 220.5
+    tailing: 0.457
+    film: 1.0
+    pre_lnk_a: 4832.89
+    pre_lnk_b: -9.18249
+    ms_lnk_a: 0.0
+    ms_lnk_b: 12.0
+    ms_tailing: 0.0
+  Ar:
+    percent: 5.0
+    lnk_a: 1379.75
+    lnk_b: -6.81777
+    fid: 1.0
+    tcd: 147.62
+    tailing: 1.589
+    film: 0.126424
+    pre_lnk_a: 1271.06
+    pre_lnk_b: -6.63292
+    ms_lnk_a: 3570.96
+    ms_lnk_b: -11.3147
+    ms_tailing: 0.0
+  N2:
+    percent: 5.0
+    lnk_a: 1379.75
+    lnk_b: -6.81777
+    fid: 1.0
+    tcd: 154.72
+    tailing: 1.589
+    film: 0.126424
+    pre_lnk_a: 1271.06
+    pre_lnk_b: -6.63292
+    ms_lnk_a: 3986.47
+    ms_lnk_b: -12.1952
+    ms_tailing: 0.0
+  CO:
+    percent: 20.0
+    lnk_a: 1534.04
+    lnk_b: -7.08385
+    fid: 1.0
+    tcd: 141.97
+    tailing: 1.589
+    film: 0.126424
+    pre_lnk_a: 1415.04
+    pre_lnk_b: -6.46425
+    ms_lnk_a: 4590.42
+    ms_lnk_b: -13.0246
+    ms_tailing: 3.0
+  CO2:
+    percent: 5.0
+    lnk_a: 2972.48
+    lnk_b: -10.071
+    fid: 1.0
+    tcd: 113.31
+    tailing: 1.849
+    film: 0.126424
+    pre_lnk_a: 2748.83
+    pre_lnk_b: -7.36292
+    ms_lnk_a: 0.0
+    ms_lnk_b: 12.0
+    ms_tailing: 0.0
+  He:
+    percent: 4.45
+    lnk_a: 0.0
+    lnk_b: -12.0
+    fid: 1.0
+    tcd: 12.63
+    tailing: 1.589
+    film: 1.0
+    pre_lnk_a: 0.0
+    pre_lnk_b: -12.0
+    ms_lnk_a: 0.0
+    ms_lnk_b: -12.0
+    ms_tailing: 0.0
+oven:
+  lag_min: 0.295774
+flow:
+  holdup_min: 0.667461
+  viscosity_exponent: 1.98483
+  delay_min: 0.00122427
+pneumatics:
+  needle: 1.25458
+  molsieve: 0.75981
+  bypass_line: 2.46524
+  outlet: 19.2563
+  temperature_exponent: 1.69
+  makeup: 4.35
+molsieve:
+  holdup_min: 0.675597
+  plates: 18021.4
+precolumn:
+  holdup_min: 0.212422
+  plates: 39746.2
+plates:
+  b_term: 4.66097e-05
+  c_gas: 3.47794e-05
+  c_film: 0.00530587
+  injection_sd_min: 0.000100009
+fid:
+  offset: 71.308
+  bleed_at_200c: 926.987
+  bleed_per_c: 0.0706
+  noise: 0.028
+  ripple: 0.0275
+  drift: 0.7602
+  offset_jitter: 3.713
+  per_flow: 23.129
+  per_window_flow: 39.718
+  switch_spike: 14.0
+  switch_ring_min: 0.0
+  switch_decay_min: 0.01
+tcd:
+  offset: 10.417
+  bleed_at_200c: 26.855
+  bleed_per_c: 0.0706
+  noise: 0.0211
+  ripple: 0.0
+  drift: 0.2033
+  offset_jitter: 0.248
+  per_flow: -4.392
+  per_window_flow: -6.293
+  switch_spike: -100.0
+  switch_ring_min: 0.0037
+  switch_decay_min: 0.0025
+jitter:
+  holdup: 0.00081
+  amount: 0.0198
+cycle:
+  base_min: 0.977
+  per_c_min: 0.02206
+effects:
+  noise: true
+  drift: true
+  ripple: true
+  tailing: true
+  jitter: true
+  switches: true
+seed: 0
+sampling_rate_per_min: 3000.0
+split_ratio: 4.0

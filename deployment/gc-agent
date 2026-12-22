@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# `gc-agent` from anywhere, run from the checkout this file is in, as you:
+# only Docker is run as root (`sudo docker`, unless you are in the docker
+# group). Link it into your PATH once:
+#   ln -s "$PWD/deployment/gc-agent" ~/.local/bin/gc-agent
+set -euo pipefail
+CHECKOUT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+# --all-packages: the command is in a workspace member, not in the root project,
+# so a fresh clone has to install the members first (and after a `git pull`, what is new)
+exec uv run --project "$CHECKOUT" --quiet --all-packages --no-dev gc-agent "$@"

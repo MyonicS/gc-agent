@@ -1,0 +1,25 @@
+# The simulated on-line GC (packages/gc-sim, ADR-0015): Bran's GC as a model, its
+# runs computed and returned at once. Plot-Q and the molsieve (one V3 window
+# per run), the calibration bottle always on the sample line, no MFCs. One of
+# Bran's methods as the template, and Bran's limits. gc/ is Bran's text,
+# copied: the agent works as on Bran. The example setup: copy this folder to
+# make a new one.
+schema: 3
+name: sim-gc
+description: Simulated on-line GC (gc-sim), Plot-Q and the molsieve with the calibration bottle; runs are instant, instrument time is on the GC's clock
+operator: anna                      # Mattermost user for questions and alerts
+gc:
+  device: gc
+  skill: gc/
+  expected_injection_s: 540
+  # The starting method a fresh start keeps, the one gc-sim ships: bypass
+  # mode; a molsieve window can be added to it.
+  templates: [Automation_0003]
+gc_server: gc-sim                   # the simulated GC (packages/gc-sim/compose.yaml), in the setup's project
+tiled: own                          # its own Tiled, in the setup's project
+devices:
+  gc: devices/gc.yaml
+safe_state: {}
+checks: [molsieve_window]           # its numbers: limits.json (the one gc-sim serve runs under)
+plans: [injections]
+strategies: [standard, valves]      # as on Bran

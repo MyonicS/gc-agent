@@ -1,0 +1,40 @@
+# The simulated GC as a service of a setup's compose project.
+# It belongs to gc-sim, not to GC-agent's compose file:
+# a setup with `gc_server: gc-sim` gets this file
+# (lab_agent_gate/manifest.py, GC_SERVERS), and `gc-agent up` passes
+# it after deployment/compose.yaml, whose lab_net it joins.
+#
+# On lab_net only, no port on the host: the runner and the gateway reach it as
+# http://gc-sim:8031 (setups/sim-gc/devices/gc.yaml). Its folder holds the
+# method library and the runs; delete it to start clean.
+
+services:
+  gc-sim:
+    image: ${GC_SIM_IMAGE:?run through gc-agent up}
+    command: [gc-sim, serve, --host, 0.0.0.0, --port, "8031",
+              --limits, "${GC_AGENT_SETTINGS:?run through gc-agent up}/setups/${LAB_AGENT_GATE_INSTRUMENT}/limits.json",
+              --dir, /var/lib/gc-sim]
+    user: "1000:1000"
+    networks: [lab_net]
+    volumes:
+      - type: bind
+        source: ${GC_AGENT_SETUP_ROOT:?run through gc-agent up}/gc-sim
+        target: /var/lib/gc-sim
+        bind: {create_host_path: false}
+      - type: bind   # the settings in effect: the setup's limits.json, which it runs under,
+                     # read through `current` at every method written (lab_agent_gate/settings.py)
+        source: ${GC_AGENT_SETTINGS_DIR:?run through gc-agent up}
+        target: ${GC_AGENT_SETTINGS_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8031/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped

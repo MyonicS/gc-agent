@@ -1,0 +1,21 @@
+# This lab's settings, read by `gc-agent up`, which refuses a file it can't
+# load and a change that isn't committed. Edit, then `git commit` in this
+# folder, then `gc-agent up`.
+
+page:                         # the web interface
+  url: http://localhost:8420  # as you open it: the link in a question's message
+  user: operator              # the one user the page knows, for now
+  # local_port: 8420          # also serve the page on this PC's 127.0.0.1, for a browser
+                              # on the same PC (the simulator on a laptop); without it the
+                              # page is reached only through the SSH tunnel (a lab server)
+  # edit_settings: true       # the page may edit these files (a prototype); it saves,
+                              # people still commit and type gc-agent up
+
+notifier:                     # where questions and alerts go
+  kind: none                  # none, or mattermost (then url, and the secret
+                              # mattermost_bot_token: gc-agent secret set mattermost_bot_token)
+  # url: https://mattermost.example:443
+
+rates:                        # at most this many messages an hour, per setup
+  questions_per_hour: 10
+  alerts_per_hour: 30

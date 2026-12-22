@@ -1,0 +1,8 @@
+{
+  "name": "gc-agent-pi",
+  "private": true,
+  "description": "pi for the agent image, every dependency pinned by package-lock.json (Dockerfile: npm ci --ignore-scripts)",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.5.2"
+  }
+}

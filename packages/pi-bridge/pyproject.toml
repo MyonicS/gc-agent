@@ -1,0 +1,26 @@
+[project]
+name = "pi-bridge"
+version = "0.1.0"
+license = "MIT"
+description = "The agent container's main process: pi in RPC mode, and its clients on a root-only socket."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+# The standard library only.
+dependencies = []
+
+[project.scripts]
+pi-bridge = "pi_bridge.cli:main"
+
+[dependency-groups]
+# lab-agent-gate: the tests compare pi's command line with its setup-docs
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "lab-agent-gate"]
+
+[build-system]
+requires = ["uv_build>=0.10.9,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-m 'not slow'"
+markers = ["slow: starts a real server or the real pi; skipped unless `-m slow`"]

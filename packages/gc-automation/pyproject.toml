@@ -1,0 +1,51 @@
+[project]
+name = "gc-automation"
+version = "0.1.0"
+license = "MIT"
+description = "Python bridge to trigger Agilent GC ChemStation methods and report run data paths, for a Bluesky/ophyd closed-loop catalysis lab."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+authors = [
+    { name = "Sebastian Rejman" }
+]
+# Core bridge + controller are stdlib-only (plain cmd/reply file I/O). The HTTP
+# server layer is optional and lives behind the `server` extra.
+dependencies = []
+
+[project.optional-dependencies]
+server = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    # .D parsing + HDF5 serialization (pulls numpy/pandas/h5py); the server only
+    "chromstream>=0.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "mypy>=1.14",
+    "ruff>=0.6",
+    # server layer + HTTP client, so the whole stack can be tested on Linux
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "httpx>=0.27",
+    "chromstream>=0.2.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.9,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+
+[[tool.mypy.overrides]]
+module = "chromstream.*"
+ignore_missing_imports = true

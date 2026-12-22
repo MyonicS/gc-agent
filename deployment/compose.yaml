@@ -1,0 +1,351 @@
+# One setup's compose project: docs/agent/container.md, docs/agent/safety.md
+# §4, §6, §11; ADR-0019 (the gateway in a container, the lab network as the
+# trusted zone).
+#
+# Started by `gc-agent up <setup>`, which copies it (from the setup's code)
+# into data/<setup>/compose/, names the project gc-agent-<setup>, adds the
+# setup's GC server (setup.yaml's gc_server, e.g. packages/gc-sim/compose.yaml
+# for gc-sim) and writes the lab folder's paths into its env file
+# (`gc-agent compose-env <setup>`; lab_agent_gate/deploy.py, lab.py). Nothing
+# host-specific lives in this file. A `${VAR:?...}` refuses to start when the
+# variable is missing.
+#
+# The setup's own Tiled (tiled, tiled-keys) is in deployment/tiled/compose.yaml,
+# which `up` adds for `tiled: own`; an external Tiled has neither.
+#
+# The services, each in one sentence:
+#   gateway      the API on the agent socket (`gc-agent serve`); restartable at any time
+#   runner       starts each plan as a process of its own and watches it (`gc-agent runner`)
+#   watchdog     the liveness sweep (`gc-agent watchdog`), every five minutes
+#   llm-proxy    the agent's only route to the models; holds the API keys
+#   tiled-ro     the agent's read-only way into Tiled, with the read-only key
+#   agent        pi in RPC mode behind pi-bridge (root); no secrets, no route out
+#
+# The trusted zone is lab_net plus the setup's folders. No service publishes a
+# port. The services that load the setup see the lab folder's paths: each
+# folder is bound at the same absolute path and GC_AGENT_LAB names the lab
+# folder; nothing reads ~, so HOME is /tmp. Each secret is bound only into the
+# services that use it.
+#
+# No service reads the lab folder's settings files: they read the copy `up`
+# put into effect (data/<setup>/settings/current; lab_agent_gate/settings.py),
+# so an edit waits for `gc-agent up`.
+#
+# The runner's container must not be recreated while a plan runs: a changed
+# setting and `up -d` recreate it, which aborts the run (deployment/README.md).
+
+networks:
+  agent_net:
+    internal: true   # no route out: the agent reaches only services on this network
+    driver_opts:
+      # Without this the host still has an address on this network, and the
+      # agent reaches every host service listening on 0.0.0.0 there (sshd, for
+      # one). "isolated": the bridge gets no address.
+      # Docker docs, engine/network/port-publishing, "gateway modes".
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  lab_net: {}        # ordinary bridge with outbound access: the trusted zone
+
+volumes:
+  # pi-bridge's socket, in a folder only root and the group bridge-clients
+  # (1100) open (the bridge makes it 0750 root:1100 at start, and refuses to
+  # start if it can't). Mounted into the agent's container and the lab page's
+  # (gc-agent-web, the project gc-agent-lab, as an external volume). Not on
+  # the host: nothing there needs it.
+  bridge_sock: {}
+
+# Every long-running service: nothing in the container is writable but /tmp
+# and its binds, no capability, no way to gain one, restarted after a crash or
+# a reboot.
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+
+services:
+  # ---- the API and the runner ---------------------------------------
+
+  # `gc-agent serve <setup>`: the API on the agent socket. It does the checks
+  # that need no hardware and writes the request into plan.json; no run lives
+  # here, so it can be restarted at any time.
+  gateway:
+    image: ${GC_AGENT_IMAGE}
+    command: [gc-agent, serve, "${LAB_AGENT_GATE_INSTRUMENT}"]
+    user: "1000:1000"
+    init: true
+    networks: [lab_net]
+    environment:
+      HOME: /tmp
+      GC_AGENT_LAB: ${GC_AGENT_LAB:?run through gc-agent up}
+      # where lab.yaml and the setup are read: the copy in effect (lab.py, Lab.here)
+      GC_AGENT_SETTINGS: ${GC_AGENT_SETTINGS:?run through gc-agent up}
+      # the code `gc-agent up` started the setup for: the image must be it (gc_agent.pinned_code)
+      GC_AGENT_CODE: ${GC_AGENT_CODE:?run through gc-agent up}
+    volumes:
+      - &state
+        type: bind   # KILL, plan.json, the audit, the journal, the agent socket's folder
+        source: ${LAB_AGENT_GATE_STATE_DIR:?run through gc-agent up}
+        target: ${LAB_AGENT_GATE_STATE_DIR}
+        bind: {create_host_path: false}
+      - &exchange
+        type: bind   # run logs, sidecars, inspect files; the agent reads them
+        source: ${LAB_AGENT_GATE_EXCHANGE_DIR:?run through gc-agent up}
+        target: ${LAB_AGENT_GATE_EXCHANGE_DIR}
+        bind: {create_host_path: false}
+      - &scratch
+        type: bind   # the agent's working folder: run configs are read from it
+        source: ${LAB_AGENT_GATE_SCRATCH_DIR:?run through gc-agent up}
+        target: ${LAB_AGENT_GATE_SCRATCH_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+      - &settings
+        # The settings in effect, never the lab folder's own files: the copies
+        # `up` made (lab.yaml, models.toml, the setup's folder), read through
+        # `current` (GC_AGENT_SETTINGS; lab_agent_gate/settings.py). No secrets.
+        type: bind
+        source: ${GC_AGENT_SETTINGS_DIR:?run through gc-agent up}
+        target: ${GC_AGENT_SETTINGS_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+      - &secrets_dir
+        type: tmpfs   # the secrets folder holds only what is bound into it below
+        target: ${LAB_AGENT_GATE_SECRETS_DIR}
+      - &mattermost_token
+        type: bind
+        source: ${LAB_AGENT_GATE_SECRETS_DIR}/mattermost_bot_token
+        target: ${LAB_AGENT_GATE_SECRETS_DIR}/mattermost_bot_token
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind   # the read-only Tiled key (secrets/tiled/<setup>/ro/key): `inspect`
+        source: ${LAB_AGENT_GATE_SECRETS_DIR}/tiled/${LAB_AGENT_GATE_INSTRUMENT}/ro
+        target: ${LAB_AGENT_GATE_SECRETS_DIR}/tiled/${LAB_AGENT_GATE_INSTRUMENT}/ro
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, lab-agent-gate, --sock, "${LAB_AGENT_GATE_STATE_DIR}/agent-socket/agent.sock", health]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+    <<: *hardened
+
+  # `gc-agent runner <setup>`: starts each plan as a process of its own (a
+  # child, in this container) and watches it. SIGTERM (`docker stop`) is passed
+  # to the run, which aborts and closes the gas: KILL_DEADLINE_S (15 s) and
+  # END_GRACE_S (2 s) are well inside the grace period, so Docker's SIGKILL
+  # never comes first. It never starts a plan again by itself.
+  runner:
+    image: ${GC_AGENT_IMAGE}
+    command: [gc-agent, runner, "${LAB_AGENT_GATE_INSTRUMENT}"]
+    user: "1000:1000"
+    init: true       # passes SIGTERM on to the runner, reaps what it does not
+    stop_grace_period: 60s
+    networks: [lab_net]
+    environment:
+      HOME: /tmp
+      GC_AGENT_LAB: ${GC_AGENT_LAB}
+      GC_AGENT_SETTINGS: ${GC_AGENT_SETTINGS}
+      GC_AGENT_CODE: ${GC_AGENT_CODE}
+    volumes:
+      - *state
+      - *exchange
+      - *scratch     # read only; the services' shared start makes the setup's folders
+      - *settings
+      - *secrets_dir
+      - *mattermost_token
+      - type: bind   # the writer key (LAB_AGENT_GATE_TILED_WRITER_KEY_FILE): the runs write with it
+        source: ${LAB_AGENT_GATE_SECRETS_DIR}/tiled/${LAB_AGENT_GATE_INSTRUMENT}/writer
+        target: ${LAB_AGENT_GATE_SECRETS_DIR}/tiled/${LAB_AGENT_GATE_INSTRUMENT}/writer
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, gc-agent, status, "${LAB_AGENT_GATE_INSTRUMENT}"]   # 0 while it holds runner.lock
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+    <<: *hardened
+
+  # `gc-agent watchdog <setup>` every five minutes: a stalled run, a model that
+  # is down, a question left unanswered, each alerted. It reads pi's session
+  # files, which pi writes the same way behind the bridge.
+  watchdog:
+    image: ${GC_AGENT_IMAGE}
+    command: [sh, -c, "while true; do gc-agent watchdog ${LAB_AGENT_GATE_INSTRUMENT}; sleep 300; done"]
+    user: "1000:1000"
+    init: true
+    networks: [lab_net]
+    environment:
+      HOME: /tmp
+      GC_AGENT_LAB: ${GC_AGENT_LAB}
+      GC_AGENT_SETTINGS: ${GC_AGENT_SETTINGS}
+    volumes:
+      - *state
+      - <<: *exchange
+        read_only: true
+      - *scratch     # read only: the agent's pi sessions, for the question check
+      - *settings
+      - *secrets_dir
+      - *mattermost_token
+    <<: *hardened
+
+  # ---- the agent's side, docs/agent/safety.md §6 ------------------------
+
+  # The agent's only route to the models. Holds the API keys; the agent never does.
+  llm-proxy:
+    image: ${GC_AGENT_IMAGE}
+    command: [lab-agent-gate, llm-proxy, --host, 0.0.0.0, --port, "8080"]
+    user: "1000:1000"
+    networks: [agent_net, lab_net]
+    environment:
+      # The backends and models of the lab folder's models.toml, by name; a name
+      # not in it is refused (lab_agent_gate/llm_proxy.py).
+      LLM_PROXY_MODELS: ${LLM_PROXY_MODELS:?run through gc-agent up}
+      LLM_PROXY_KEY_DIR: /run/secrets/llm
+      LAB_AGENT_GATE_STATE_DIR: ${LAB_AGENT_GATE_STATE_DIR}
+    volumes:
+      # One key file per backend, secrets/llm/<backend> (0600). A bind mount,
+      # not compose secrets, so a new backend needs no change here; the proxy
+      # runs as uid 1000, the operator's, so it can read them.
+      - type: bind
+        source: ${LAB_AGENT_GATE_SECRETS_DIR}/llm
+        target: /run/secrets/llm
+        read_only: true
+        bind: {create_host_path: false}
+      # Only the proxy's own subdirectory of the state dir (its log and the
+      # LLM_DOWN flag), at the same path as on the host so the watchdog finds
+      # the flag where it expects it.
+      - type: bind
+        source: ${LAB_AGENT_GATE_STATE_DIR}/llm-proxy
+        target: ${LAB_AGENT_GATE_STATE_DIR}/llm-proxy
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+    <<: *hardened
+
+  # The agent's read-only way into the setup's Tiled: GET/HEAD only, with the
+  # agent-ro key the agent never sees (lab_agent_gate/tiled_ro.py). Two
+  # layers, each enough on its own: the method filter here and the key's
+  # read-only scopes. The key is a bind of its folder, made by tiled-keys
+  # (a compose `secrets: file:` may be checked before the job has made it).
+  tiled-ro:
+    image: ${GC_AGENT_IMAGE}
+    command: [lab-agent-gate, tiled-ro, --host, 0.0.0.0, --port, "8080"]
+    user: "1000:1000"
+    networks: [agent_net, lab_net]
+    environment:
+      # the setup's own Tiled, or the external one's root and the setup's node there
+      TILED_RO_UPSTREAM: ${GC_AGENT_TILED_UPSTREAM:?run through gc-agent up}
+      TILED_RO_NODE: ${GC_AGENT_TILED_NODE:-}
+      TILED_RO_KEY_FILE: /run/secrets/tiled-ro/key
+    volumes:
+      - type: bind
+        source: ${LAB_AGENT_GATE_SECRETS_DIR}/tiled/${LAB_AGENT_GATE_INSTRUMENT}/ro
+        target: /run/secrets/tiled-ro
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v1/', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+    <<: *hardened
+
+  # The agent: pi in RPC mode, behind pi-bridge (packages/pi-bridge; ADR-0020).
+  # No secrets, no route out; it reaches the model through llm-proxy and the
+  # instrument only through the agent socket. A chat: `gc-agent chat <setup>`
+  # (pi-bridge chat), any number at once; /quit leaves pi running.
+  agent:
+    image: ${GC_AGENT_IMAGE}
+    command: [pi-bridge, serve]
+    init: true       # reaps pi's children
+    # root only so the bridge holds pi's input and output where the agent
+    # can't (the bridge's socket, pi's socketpair); pi and its commands run
+    # as agent (uid 1000). `gc-agent compose <setup> exec agent` is root too. To act as
+    # the agent, drop as pi.py does (setpriv ... --init-groups, acceptance.sh
+    # and e2e.sh): `exec --user agent` keeps group_add's 1100 below, the
+    # bridge's clients' group, which pi never has.
+    user: root
+    networks: [agent_net]
+    depends_on:
+      llm-proxy: {condition: service_healthy}
+      tiled-ro: {condition: service_healthy}
+    environment:
+      # The bridge's socket gets this group, the lab page's (gc-agent-web's
+      # group_add); no user of the image is in it (deployment/Dockerfile).
+      PI_BRIDGE_CLIENT_GID: "1100"
+      # Which setup: /setups/<name>/ below; its gc/ is loaded into pi as the gc-instrument skill.
+      LAB_AGENT_GATE_INSTRUMENT: ${LAB_AGENT_GATE_INSTRUMENT}
+      # The models by name and what pi must know about each; no url, id or
+      # routing (`lab-agent-gate pi-config`, prepare_pi.sh).
+      LAB_AGENT_GATE_MODELS: ${LAB_AGENT_GATE_MODELS:?run through gc-agent up}
+      LAB_AGENT_GATE_SOCK: /run/lab-agent-gate/agent.sock
+      # read Tiled here (agent-instructions/tools/tiled.md): the proxy's root, or the
+      # setup's node through it on an external Tiled
+      TILED_RO_URL: ${GC_AGENT_TILED_RO_URL:?run through gc-agent up}
+      LAB_AGENT_GATE_SCRATCH: /scratch
+      # The checkout `gc-agent up` ran from, on the host: the report's line for
+      # running its companion names it (method-development/references/).
+      GC_AGENT_CHECKOUT: ${GC_AGENT_CHECKOUT:?run through gc-agent up}
+      LAB_AGENT_GATE_ENV_FILE: /dev/null   # the CLI's config is this block, nothing in /scratch
+      PI_CODING_AGENT_DIR: /scratch/.pi-agent
+      PI_OFFLINE: "1"      # no update checks, package updates or telemetry at startup
+      PI_TELEMETRY: "0"
+    volumes:
+      - type: bind   # the agent's working dir; the gateway reads configs from it
+        source: ${LAB_AGENT_GATE_SCRATCH_DIR}
+        target: /scratch
+        bind: {create_host_path: false}
+      - type: bind   # a directory holding only the agent socket
+        source: ${LAB_AGENT_GATE_STATE_DIR}/agent-socket
+        target: /run/lab-agent-gate
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind   # run logs, sidecars, inspect files; same path as on the host
+        source: ${LAB_AGENT_GATE_EXCHANGE_DIR}
+        target: ${LAB_AGENT_GATE_EXCHANGE_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+      - type: volume   # pi-bridge's socket (volumes: bridge_sock)
+        source: bridge_sock
+        target: /run/pi-bridge
+      - type: bind   # the active campaign, which the page writes; the bridge reads it
+        source: ${LAB_AGENT_GATE_STATE_DIR}/active
+        target: /run/gc-agent-active
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind   # its own setup only, as in effect: the GC's text, the devices. The
+                     # copy's folder by name (a bind can't follow `current`): a new copy
+                     # recreates this container, and pi starts on the new text
+        source: ${GC_AGENT_SETUP_COPY:?run through gc-agent up}
+        target: /setups/${LAB_AGENT_GATE_INSTRUMENT}
+        read_only: true
+        bind: {create_host_path: false}
+    sysctls:
+      # No IPv6 at all: the host's bridge keeps an IPv6 link-local address, and
+      # Docker's default of leaving eth0 without IPv6 is a default, not a rule.
+      net.ipv6.conf.all.disable_ipv6: 1
+    healthcheck:
+      test: [CMD, pi-bridge, ping]   # the bridge answers and pi is running
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+    # SIGTERM: the bridge closes pi's input, pi's orderly shutdown, and kills
+    # its group after 10 s; Docker's own wait would be 10 s too
+    stop_grace_period: 20s
+    <<: *hardened
+    cap_add: [SETUID, SETGID]   # for pi-bridge to start pi as agent; pi gets none
+    # pi-bridge (root, no CAP_CHOWN) gives its socket the clients' group, as
+    # an owner may give a group it is in; pi starts with the agent user's
+    # groups (setpriv --init-groups), which don't include it
+    group_add: ["1100"]
+    pids_limit: 1024
+    mem_limit: 16g
+    cpus: ${GC_AGENT_CPUS:-8}   # 8, or all this PC has if fewer: Docker refuses more

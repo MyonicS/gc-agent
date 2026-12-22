@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: If GC-agent helps your work, please cite the paper.
+title: GC-agent
+# Zenodo describes each release's record with this file, down to the keywords.
+# No version here: it would have to be kept in step with every release's tag.
+type: software
+abstract: >-
+  GC-agent is an LLM agent that develops gas chromatography methods on a real
+  instrument. It runs injections, writes its own peak processing, fits a
+  retention model and optimises the method in silico, with the scientist's
+  approval at fixed checkpoints. The agent works in an isolated sandbox and
+  reaches the instrument only through a gateway that checks every request
+  against fixed limits.
+license: MIT
+repository-code: https://github.com/MyonicS/gc-agent
+url: https://myonics.github.io/gc-agent/
+authors:
+  - family-names: Rejman
+    given-names: Sebastian
+    affiliation: Fritz Haber Institute of the Max Planck Society
+keywords:
+  - gas chromatography
+  - method development
+  - LLM agents
+  - laboratory automation
+  - Bluesky
+preferred-citation:
+  # a preprint for now: add its DOI and link once it has them
+  type: article
+  title: Agentic Optimization of Gas Chromatography Methods
+  year: 2026
+  notes: Preprint
+  authors:
+    - {family-names: Rejman, given-names: Sebastian}
+    - {family-names: Thümmler, given-names: Laurenz}
+    - {family-names: Geske, given-names: Michael}
+    - {family-names: Rosowski, given-names: Frank}
+    - {family-names: Scheurer, given-names: Christoph}
+    - {family-names: Reuter, given-names: Karsten}
+    - {family-names: Ducci, given-names: Gianmarco}
+    - {family-names: Kunkel, given-names: Christian}

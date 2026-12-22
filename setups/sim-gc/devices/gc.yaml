@@ -1,0 +1,23 @@
+# The simulated on-line GC: Bran's device file (setups/bran/devices/gc.yaml)
+# with the simulator's URL. `gc-sim serve` answers to Bran's
+# ChemStation folder names, so method_dir and data_dir stay Bran's.
+#
+# Hardware only: the gateway adds tiled_uri and tiled_api_key_file (the
+# instance), experiment_name (the campaign) and the vial (the run) when it
+# loads this device (docs/agent/gateway.md).
+type: GCDetector
+name: gc
+
+# --- gc-automation HTTP bridge -> HTTPGCClient --------------------------
+base_url: http://gc-sim:8031      # the gc-sim service (packages/gc-sim/compose.yaml), on lab_net
+method: Automation_0003
+method_dir: C:\cs_data\1\Methods\Automation\
+instrument: Simulated on-line GC (gc-sim)
+data_dir: C:\cs_data\1\Data\Automation
+timeout_s: 1800.0               # seconds; server-side max run duration
+poll_period: 0.2                # seconds between GET /runs/{id} polls: runs are instant
+
+# --- Tiled raw store -> ChromatogramStore --------------------------------
+minutes_per_chunk: 1.0           # retention-axis chunk size, see ADR-0002
+layout: per_injection            # "stacked" (fixed method/campaign) or
+                                 # "per_injection" (method varies per cycle), ADR-0004

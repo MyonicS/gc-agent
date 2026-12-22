@@ -1,0 +1,29 @@
+[project]
+name = "gc-sim"
+version = "0.1.0"
+license = "MIT"
+description = "A simulated on-line GC behind the gc-automation server's API: synthetic chromatograms, instantly (ADR-0015)."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "gc-automation[server]",
+    "chromstream>=0.2.0",
+    "numpy",
+    "scipy",
+    "pandas",
+    "pyyaml>=6",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+gc-sim = "gc_sim.serve:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27", "matplotlib", "h5py", "gc-ophyd"]
+
+[build-system]
+requires = ["uv_build>=0.10.9,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

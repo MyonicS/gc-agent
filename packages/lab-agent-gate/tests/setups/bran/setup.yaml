@@ -1,0 +1,38 @@
+# Bran: what the setup is (ADR-0012, ADR-0013; docs/agent/gateway.md).
+schema: 3
+name: bran
+description: Bran rig, 7890 GC with gas-sampling valve; N2, CO2, CH4 and a calibration gas
+operator: anna                      # Mattermost user for questions and alerts
+gc:
+  device: gc
+  skill: gc/
+  expected_injection_s: 540
+  # templates: [...]                # the starting methods a fresh start keeps: the operator's list
+# Our ChemStation server, in the setup's project (packages/gc-automation/compose.yaml).
+# The host mounts the GC PC's three shares from /etc/fstab, a lab step by hand
+# (docs/lab/agilent-chemstation.md); `up` derives the server's
+# GC_PATH_MAP and the rest from this block (gc-automation/SERVER.md, "Settings").
+gc_server:
+  chemstation:
+    pc: 192.0.2.11                  # example (192.0.2.x is reserved for documentation): the GC PC
+    folders:
+      comm:    {mount: /mnt/bran-gc/comm}
+      data:    {mount: /mnt/bran-gc/data,    chemstation: 'C:\cs_data\1\Data\Automation'}
+      methods: {mount: /mnt/bran-gc/methods, chemstation: 'C:\cs_data\1\Methods\Automation'}
+    start_timeout_s: 900            # ~10 min of oven cooling before RUN, not measured
+    vials: null                     # no autosampler
+tiled: own                          # its own Tiled, in the setup's project
+devices:                            # every piece of hardware, nothing else
+  gc:        devices/gc.yaml
+  N2_mfc:    devices/N2_mfc.yaml
+  CO2_mfc:   devices/CO2_mfc.yaml
+  CH4_mfc:   devices/CH4_mfc.yaml
+  calib_mfc: devices/calib_mfc.yaml # the H2 MFC, used for the calibration gas
+safe_state:                         # the end of a run and the kill switch set these
+  N2_mfc: 0
+  CO2_mfc: 0
+  CH4_mfc: 0
+  calib_mfc: 0
+checks: []                          # molsieve_window not named: library methods run by name, unchecked
+plans: [injections]
+strategies: [standard, valves]            # the agent's strategy skills (strategy-<name>)

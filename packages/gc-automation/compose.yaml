@@ -1,0 +1,74 @@
+# Our ChemStation server as a service of a setup's compose project
+# (ADR-0011). It belongs to gc-automation, not
+# to GC-agent's compose file: a setup with
+# `gc_server: {chemstation: ...}` gets this file (lab_agent_gate/manifest.py,
+# GC_SERVERS), and `gc-agent up` passes it after deployment/compose.yaml,
+# whose lab_net it joins, with the variables it derives from that block.
+#
+# On lab_net only, no port on the host: the gateway and the runner reach it as
+# http://gc-server:8000 (the setup's devices/gc.yaml). No GC_ALLOWED_IPS: the
+# network is the trusted zone (ADR-0019).
+#
+# The GC PC's three folders (commands, data, methods) are SMB shares the host
+# mounts from /etc/fstab, a lab step by hand (deployment/README.md); each is
+# bound at the same path. `rslave`: with systemd's automount the share is
+# mounted on the host only when the folder is first opened, and a bind with
+# Docker's default (rprivate) would keep seeing the empty placeholder. The
+# server refuses to start unless each folder is an SMB mount (GC_REQUIRE_CIFS,
+# gc_automation/serve.py), and the restart rule tries again.
+
+services:
+  gc-server:
+    image: ${GC_AGENT_IMAGE:?run through gc-agent up}
+    command: [python, -m, gc_automation.serve, --host, 0.0.0.0, --port, "8000"]
+    user: "1000:1000"   # the mounts' owner (fstab's uid=), the operator's uid
+    init: true
+    networks: [lab_net]
+    environment:
+      HOME: /tmp
+      GC_REQUIRE_CIFS: "1"
+      GC_COMM_DIR: ${GC_SERVER_COMM_DIR:?run through gc-agent up}
+      GC_PATH_MAP: ${GC_SERVER_PATH_MAP:?run through gc-agent up}
+      GC_METHOD_DIR: ${GC_SERVER_METHOD_DIR:?run through gc-agent up}
+      GC_START_TIMEOUT: ${GC_SERVER_START_TIMEOUT:?run through gc-agent up}
+      GC_ALS_VIALS: ${GC_SERVER_ALS_VIALS:-}
+      # the setup's limits.json, read through `current` at every method written,
+      # so it follows the settings in effect (lab_agent_gate/settings.py)
+      GC_LIMITS_FILE: ${GC_AGENT_SETTINGS:?run through gc-agent up}/setups/${LAB_AGENT_GATE_INSTRUMENT}/limits.json
+    volumes:
+      - type: bind
+        source: ${GC_SERVER_COMM_DIR}
+        target: ${GC_SERVER_COMM_DIR}
+        bind: {create_host_path: false, propagation: rslave}
+      - type: bind
+        source: ${GC_SERVER_DATA_DIR:?run through gc-agent up}
+        target: ${GC_SERVER_DATA_DIR}
+        bind: {create_host_path: false, propagation: rslave}
+      - type: bind
+        source: ${GC_SERVER_METHODS_DIR:?run through gc-agent up}
+        target: ${GC_SERVER_METHODS_DIR}
+        bind: {create_host_path: false, propagation: rslave}
+      - type: bind   # the settings in effect: the setup's limits.json
+        source: ${GC_AGENT_SETTINGS_DIR:?run through gc-agent up}
+        target: ${GC_AGENT_SETTINGS_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+    # /limits, not /health: our /health asks ChemStation for its status through
+    # the command folder, so a check every 10 s would send the GC PC a command
+    # every 10 s and queue behind the server's lock while ChemStation is slow.
+    # /limits reads only the limits file: the server
+    # is up and its limits load (503 otherwise).
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/limits', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      # at its start the server resets the command counter with the macro and
+      # waits up to 50 s for a reply the macro never sends (backend.py,
+      # reset_cmd_counter, best-effort) before it listens: about a minute
+      start_period: 90s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped

@@ -1,0 +1,41 @@
+# Tiled in multi-user mode, with scoped API keys: a setup's own Tiled runs on it
+# (deployment/tiled/compose.yaml). No secrets here: the two ${...} come from
+# server.env, which start.sh makes at the first start.
+#
+# Nobody logs in day to day. The one login (admin) exists because Tiled only
+# offers scoped keys when a login provider is configured, and it is how the
+# service principals and their keys are made. Everything else uses keys.
+authentication:
+  providers:
+    - provider: local
+      # Tiled calls this "for test and demo purposes": fine for one admin
+      # login with a long random password, not for managing many people.
+      authenticator: tiled.authenticators:DictionaryAuthenticator
+      args:
+        users_to_passwords:
+          admin: ${TILED_ADMIN_PASSWORD}
+  tiled_admins:
+    - provider: local
+      id: admin
+  # Signs session tokens. Without it a new key is made at every start.
+  secret_keys:
+    - ${TILED_SECRET_KEY}
+  allow_anonymous_access: false
+
+# Principals, sessions and (hashed) API keys. Without this Tiled keeps them in
+# memory and every key is gone after a restart. Next to the catalog, so the
+# same backup covers both.
+database:
+  uri: "sqlite:////storage/authn.db"
+  init_if_not_exists: true
+
+# Unchanged from the single-user config: the data itself is not touched.
+catalog:
+  uri: "sqlite:////storage/catalog.db"
+  writable_storage:
+    - "/storage/data"
+    - "duckdb:////storage/data.db"
+  init_if_not_exists: true
+
+streaming_cache:
+  uri: memory

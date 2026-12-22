@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gc-ophyd"
+version = "0.1.0"
+license = "MIT"
+description = "The GC as a Bluesky detector: runs through the gc-automation server, raw traces in Tiled, methods from named parameters."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "chromstream>=0.2.0",
+    "dask>=2025",
+    "httpx>=0.28.1",
+    "numpy",
+    "ophyd>=1.11.2",
+    "pandas",
+    "pyyaml>=6.0.3",
+    "tiled[all]>=0.2.12",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.setuptools.packages.find]
+include = ["gc_ophyd*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

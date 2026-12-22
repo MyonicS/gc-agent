@@ -1,0 +1,39 @@
+[project]
+name = "gc-agent-web"
+version = "0.1.0"
+license = "MIT"
+description = "The lab page: its backend (FastAPI) and the built React page, behind Caddy."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.30",
+    "httpx>=0.28",
+    "python-multipart>=0.0.9",   # uploads (FastAPI's form parsing)
+    "watchfiles>=1.0",           # inotify: the setups' files, no timed polling
+    "pi-bridge",
+    "lab-agent-gate",
+    "gc-dash",                   # its chromatogram reader
+    "pyyaml>=6",
+    "ruamel-yaml>=0.19.1",
+    "starlette",
+    "tiled[client]>=0.2.12",
+    "tomlkit>=0.15.2",
+]
+
+[project.scripts]
+gc-agent-web = "gc_agent_web.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[build-system]
+requires = ["uv_build>=0.10.9,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-m 'not slow and not browser'"
+markers = ["slow: starts a real server; skipped unless `-m slow`",
+           "browser: the walk-through in a browser (Playwright); skipped unless `-m browser`"]

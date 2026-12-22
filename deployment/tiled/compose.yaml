@@ -1,0 +1,97 @@
+# The setup's own Tiled: added by `gc-agent up` after
+# deployment/compose.yaml for a setup with `tiled: own` (lab_agent_gate/deploy.py).
+# A setup on an external Tiled has neither service: its node and keys are
+# made by that Tiled's owner (deployment/tiled/, the guides).
+#
+#   tiled        the setup's own Tiled: every run writes to it, the agent reads it
+#   tiled-keys   one shot per `up`: makes the setup's two Tiled keys once, checks them
+#
+# The gateway, the runner and tiled-ro start only after the key job has ended
+# well (their depends_on, at the end, is merged into deployment/compose.yaml's).
+# Relative paths are the project's, deployment/ (the first compose file's folder).
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+
+services:
+
+  # The pinned image (0.2.14, the same version as the client in uv.lock),
+  # multi-user: one admin login nobody uses, no
+  # anonymous access, keys in authn.db next to the catalog. start.sh makes the
+  # server's secrets (server.env, next to the storage) at the first start.
+  tiled:
+    image: ghcr.io/bluesky/tiled@sha256:a280b33c2b7b0249ff7ac3058cae0ac8a22bdf1b1719ac24b300dfdadd037519
+    entrypoint: [/bin/sh, /deploy/start.sh, /storage, /deploy/config.yml]
+    command: []
+    user: "1000:1000"
+    networks: [lab_net]
+    environment:
+      HOME: /tmp     # the root filesystem is read-only; uid 1000 has no home in this image
+    volumes:
+      - type: bind   # catalog, authn.db, data, and server.env: the lab folder's data/<setup>/tiled
+        source: ${GC_AGENT_SETUP_ROOT:?run through gc-agent up}/tiled
+        target: /storage
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./tiled/config.multi-user.yml
+        target: /deploy/config.yml
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./tiled/start.sh
+        target: /deploy/start.sh
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      # In Python: the image may have no curl. 200 or 401: the server answers.
+      test: [CMD, python, -c, "import sys, urllib.request, urllib.error\ntry:\n    urllib.request.urlopen('http://127.0.0.1:8000/api/v1/', timeout=5)\nexcept urllib.error.HTTPError as e:\n    sys.exit(e.code != 401)"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 30s
+    <<: *hardened
+
+  # One shot per `up`, after Tiled answers: makes the writer and read-only
+  # keys if their files do not exist, checks that each does its job and no
+  # more, and exits (deployment/tiled/make_keys.py). A key the server refuses
+  # stops it, and with it the gateway, the runner and tiled-ro; its log says
+  # what to type. Nothing else makes keys; no key is printed.
+  tiled-keys:
+    image: ${GC_AGENT_IMAGE:?run through gc-agent up}
+    command: [python, /opt/gc-agent/deployment/tiled/make_keys.py, --uri, "http://tiled:8000",
+              --server-env, /run/tiled-server/server.env, --keys, /run/keys,
+              --keys-on-host, "${LAB_AGENT_GATE_SECRETS_DIR:?run through gc-agent up}/tiled/${LAB_AGENT_GATE_INSTRUMENT:?run through gc-agent up}"]
+    user: "1000:1000"
+    networks: [lab_net]
+    depends_on:
+      tiled: {condition: service_healthy}
+    environment:
+      HOME: /tmp
+    volumes:
+      - type: bind   # for server.env's admin password; read only
+        source: ${GC_AGENT_SETUP_ROOT}/tiled
+        target: /run/tiled-server
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind   # writer/key and ro/key
+        source: ${LAB_AGENT_GATE_SECRETS_DIR}/tiled/${LAB_AGENT_GATE_INSTRUMENT}
+        target: /run/keys
+        bind: {create_host_path: false}
+    <<: *hardened
+    restart: "no"
+
+  # ---- what waits for the key job --------------------------------------------------------
+
+  gateway:
+    depends_on:
+      tiled-keys: {condition: service_completed_successfully}
+  runner:
+    depends_on:
+      tiled-keys: {condition: service_completed_successfully}
+  tiled-ro:
+    depends_on:
+      tiled-keys: {condition: service_completed_successfully}

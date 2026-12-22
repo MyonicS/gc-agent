@@ -1,0 +1,159 @@
+# The documentation site, built with Zensical, which reads this file:
+# `uv run --group docs zensical serve` (http://localhost:8000),
+# `uv run --group docs zensical build` into site/ (git-ignored).
+site_name: GC-agent
+site_description: An LLM agent that develops gas chromatography methods on a real instrument, inside hard limits.
+site_url: https://myonics.github.io/gc-agent/
+repo_url: https://github.com/MyonicS/gc-agent
+repo_name: MyonicS/gc-agent
+edit_uri: edit/main/docs/
+copyright: GC-agent, MIT licence
+
+docs_dir: docs
+# The ADRs stay in the repository only; the pages link to them on GitHub.
+exclude_docs: |
+  architecture/
+
+theme:
+  name: material
+  # Zensical's "classic" look is Material for MkDocs' own: the green header
+  # and the white logo below rely on it. ("modern" is Zensical's new look.)
+  variant: classic
+  language: en
+  # The logo: the agent of the paper's figures (Lucide's "bot", ISC) beside a
+  # speech bubble with a chromatogram; white on the green header (the green
+  # one is docs/assets/logo.svg). The favicon: a chromatogram on green.
+  logo: assets/logo-white.svg
+  icon:
+    repo: fontawesome/brands/github
+  favicon: assets/favicon.svg
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - navigation.instant
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+  # Light, dark, or as the system says; the colours are the Max Planck Society's
+  # green and its tints (docs/stylesheets/mpg.css).
+  palette:
+    - media: "(prefers-color-scheme)"
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Follow the system's setting
+
+extra_css:
+  - stylesheets/mpg.css
+
+extra_javascript:
+  - javascripts/diagram-zoom.js
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  # Material's icons in Markdown, :material-...: (the home page's cards)
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  # The agent's own files, included as they are in the repository (agent-files.md);
+  # a missing file fails the build.
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+plugins:
+  - search
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: info
+    unrecognized_links: info
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Try it on the simulator: start/quickstart.md
+      - Windows (WSL): start/wsl.md
+      - Your first campaign: start/first-campaign.md
+      - Choosing a model: start/models.md
+  - How it works:
+      - The system: concepts/overview.md
+      - The safety model: concepts/safety.md
+      - Campaigns and the agent: concepts/campaigns.md
+      - Data: concepts/data.md
+      - The simulator: concepts/simulator.md
+      - The core decisions: concepts/decisions.md
+      - "The agent's files, in full": agent-files.md
+  - Set up in your lab:
+      - lab/index.md
+      - Install the lab PC: lab/install.md
+      - "Connect an Agilent GC (ChemStation)": lab/agilent-chemstation.md
+      - Connect another GC: lab/other-gc.md
+      - Gas devices: lab/gas.md
+      - The setup folder: lab/setup-folder.md
+      - Describe your GC to the agent: lab/gc-skill.md
+      - Limits and method checks: lab/limits-and-checks.md
+      - First checks: lab/first-checks.md
+      - Day to day: lab/operating.md
+      - Brief for a coding agent: lab/agent-brief.md
+  - Reference:
+      - The gc-agent command: reference/command.md
+      - The lab folder: reference/lab-folder.md
+      - lab.yaml and models.toml: reference/settings.md
+      - setup.yaml and device files: reference/setup-yaml.md
+      - limits.json: reference/limits.md
+      - The GC server's API: reference/gc-server-api.md
+      - Plans: reference/plans.md
+      - What the agent is told: reference/agent-instructions.md
+      - The packages: reference/packages.md
+      - Glossary: reference/glossary.md
+  - Develop:
+      - develop/index.md
+  - Design record:
+      - The agent and its fence: agent/overview.md
+      - Safety architecture: agent/safety.md
+      - The setup's containers: agent/container.md
+      - The gateway: agent/gateway.md

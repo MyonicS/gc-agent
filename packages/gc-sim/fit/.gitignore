@@ -1,0 +1,6 @@
+# The raw data comes from the archive data/README.md names; the tables are
+# made from it. The run lists (runs.csv, runs_molsieve.csv), cycles.csv, the
+# checksum and the check (check.*) are in git.
+data/*
+!data/README.md
+tables/

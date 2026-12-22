@@ -1,0 +1,62 @@
+{
+  "_comment": "Limits for the simulated on-line GC (gc-sim serve), not for the real Bran: a copy of setups/bran/limits.json with the split ratio locked at 4, the only one the simulator runs (ADR-0015; the operator, 2026-12-19), and the molsieve block of Bran at split 4.",
+  "oven_temp_min": 35,
+  "oven_temp_max": 200,
+  "ramp_rate_min": 0.5,
+  "ramp_rate_max": 100,
+  "hold_time_min": 0,
+  "hold_time_max": 25,
+  "max_runtime": 25,
+  "max_ramps": 3,
+  "flow_min": 3,
+  "flow_max": 17,
+  "flow_ramp_rate_max": 20,
+  "pressure_min": 1.0,
+  "pressure_max": 5,
+  "pressure_ramp_rate_max": 1,
+  "valve_time_min": 0,
+  "valve_time_max": 16,
+  "gsv_time_min": 0,
+  "gsv_time_max": 16,
+  "split_ratio_min": 4,
+  "split_ratio_max": 4,
+  "total_flow_min": 3,
+  "inlet_total_flow_max": [
+    95,
+    null
+  ],
+  "inlet_temp_min": 250,
+  "inlet_temp_max": 250,
+  "aux_pressure_range": [
+    null,
+    null,
+    [
+      0.5,
+      1.5
+    ]
+  ],
+  "aux_pressure_ramp_rate_max": 1,
+  "molsieve": {
+    "_comment": "The molsieve window rule (ADR-0014). co2_front: Bran's rows at split 4, signed by the operator for Bran and taken over for the simulator, 2026-12-19. zero_inject_blank: the simulator only (2026-11-02).",
+    "valve": 3,
+    "inlet": 1,
+    "split_ratio": 4.0,
+    "margin_min": 0.15,
+    "window_flow_gain": 0.2,
+    "co2_front": [
+    {"oven_c": 35.0, "inlet_bar": 1.5, "front_min": 2.134},
+    {"oven_c": 35.0, "inlet_bar": 2.0, "front_min": 1.639},
+    {"oven_c": 35.0, "inlet_bar": 2.5, "front_min": 1.334},
+    {"oven_c": 40.0, "inlet_bar": 1.5, "front_min": 2.011},
+    {"oven_c": 45.0, "inlet_bar": 1.5, "front_min": 1.904},
+    {"oven_c": 50.0, "inlet_bar": 1.5, "front_min": 1.823},
+    {"oven_c": 50.0, "inlet_bar": 2.0, "front_min": 1.389},
+    {"oven_c": 50.0, "inlet_bar": 2.5, "front_min": 1.133},
+    {"oven_c": 65.0, "inlet_bar": 1.5, "front_min": 1.638},
+    {"oven_c": 65.0, "inlet_bar": 2.0, "front_min": 1.253},
+    {"oven_c": 65.0, "inlet_bar": 2.5, "front_min": 1.017}
+    ],
+    "exact_only": false,
+    "zero_inject_blank": true
+  }
+}

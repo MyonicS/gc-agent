@@ -1,0 +1,32 @@
+# An example, not for your GC: a liquid-injection GC (ADR-0012, ADR-0013). Addresses
+# are made up; limits and columns are this GC's own. The GC only: no gas lines, so
+# nothing to make safe.
+schema: 3
+name: liquid-gc
+description: 7890A + 7693 autosampler, Rtx-WAX -> Polyarc -> FID
+operator: operator                  # Mattermost user for questions and alerts
+# 40 min template plus the autosampler's washes (gc-automation NEW_GC.md §5)
+gc:
+  device: gc
+  skill: gc/
+  expected_injection_s: 2700
+  # templates: [...]                # the starting methods a fresh start keeps: the operator's list
+# Our ChemStation server, in the setup's project (packages/gc-automation/compose.yaml).
+# The host mounts the GC PC's three shares from /etc/fstab (SMB 2.1: Windows 7),
+# a lab step by hand (docs/lab/agilent-chemstation.md).
+gc_server:
+  chemstation:
+    pc: 192.0.2.12                  # example (192.0.2.x is reserved for documentation): the GC PC
+    folders:
+      comm:    {mount: /mnt/liquid-gc/comm}
+      data:    {mount: /mnt/liquid-gc/data,    chemstation: 'D:\Work\Automation_data'}
+      methods: {mount: /mnt/liquid-gc/methods, chemstation: 'C:\Chem32\1\Methods\Automation'}
+    start_timeout_s: 900            # the oven's cool-down plus the syringe washes
+    vials: "101-116"                # never 117-119 (gc-automation NEW_GC.md, the autosampler)
+tiled: own                          # its own Tiled, in the setup's project
+devices:
+  gc: devices/gc.yaml
+safe_state: {}
+checks: []                          # no molsieve: no check
+plans: [injections]
+strategies: [standard]              # the agent's strategy skills (strategy-<name>)

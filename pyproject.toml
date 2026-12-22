@@ -1,0 +1,75 @@
+[project]
+name = "gc-agent"
+version = "0.1.0"
+license = "MIT"
+description = "An LLM agent that develops GC methods on a real instrument — uv workspace root."
+readme = "README.md"
+# 3.13 only: some pinned packages (duckdb) have no wheels for 3.14 and would be
+# compiled for many minutes. uv fetches 3.13 itself where it is missing.
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+# Virtual workspace root: coordinates the members below without being a build
+# target itself (ADR-0001).
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+    "packages/gc-automation",
+    "packages/gc-sim",
+    "packages/gc-ophyd",
+    "packages/ophyd-opc-devices",
+    "packages/lab-agent-gate",
+    "packages/gc-dash",
+    "packages/pi-bridge",
+    "packages/gc-agent-web",
+]
+
+[tool.uv.sources]
+lab-agent-gate = { workspace = true }
+gc-dash = { workspace = true }
+gc-ophyd = { workspace = true }
+ophyd-opc-devices = { workspace = true }
+gc-automation = { workspace = true }
+gc-sim = { workspace = true }
+pi-bridge = { workspace = true }
+gc-agent-web = { workspace = true }
+
+# One `uv run pytest` from the root runs every suite; each also runs from its
+# own folder. Test file names are unique across the suites, so they can share
+# one run.
+[tool.pytest.ini_options]
+testpaths = [
+    "packages/gc-automation/tests",
+    "packages/gc-sim/tests",
+    "packages/gc-ophyd/tests",
+    "packages/ophyd-opc-devices/tests",
+    "packages/lab-agent-gate/tests",
+    "packages/gc-dash/tests",
+    "packages/pi-bridge/tests",
+    "packages/gc-agent-web/tests",
+]
+asyncio_mode = "auto"    # gc-dash's and pi-bridge's tests
+# Eight test processes (pytest-xdist): the whole run in about 30 s instead of
+# about 110 s; most of a test's time is waiting on Tiled or a child process.
+# `-n0` runs in this process: for one file, or a debugger (--pdb).
+# `slow`: a test that starts a real server for a while (a multi-user Tiled, or
+# the real pi behind the bridge):
+# skipped by default, run with `uv run pytest -m slow`.
+# `browser`: the walk-through of the lab page in a browser (Playwright),
+# skipped by default, run with `uv run pytest -m browser`.
+addopts = "-n 8 --dist worksteal -m 'not slow and not browser'"
+markers = ["slow: starts a real server or the real pi; skipped unless `-m slow`",
+           "browser: the lab page in a browser (Playwright); skipped unless `-m browser`"]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.3.0",           # the notebooks: the simulator's demo, a report's companion
+    "pytest-playwright>=0.10.0",
+    "pytest-xdist>=3.8.0",
+]
+# The documentation site (Zensical, reading mkdocs.yml): `uv run --group docs zensical serve`.
+docs = [
+    "zensical>=0.1.7",
+]
